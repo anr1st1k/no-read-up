@@ -6,12 +6,7 @@ from sqlalchemy.orm import Session
 project_root = Path(__file__).resolve().parents[2]
 settings = dotenv_values(project_root / ".env")
 
-url = URL.create("postgresql+psycopg",
-                 username=settings["POSTGRES_USER"],
-                 password=settings["POSTGRES_PASSWORD"],
-                 host="127.0.0.1",
-                 port=5433,
-                 database=settings["POSTGRES_DB"])
+url = settings.get("DATABASE_URL")
 
 eng = create_engine(url)
 
