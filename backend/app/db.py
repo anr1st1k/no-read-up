@@ -1,17 +1,23 @@
-from dotenv import dotenv_values
-from pathlib import Path
-from sqlalchemy import URL, create_engine
-from sqlalchemy.orm import Session
+"""SQLAlchemy engine and request-scoped database sessions."""
 
-project_root = Path(__file__).resolve().parents[2]
-settings = dotenv_values(project_root / ".env")
+from collections.abc import Generator
 
-url = settings.get("DATABASE_URL")
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
 
-eng = create_engine(url)
+from .config import DATABASE_URL
 
-def get_db():
-    with Session(eng) as session:
-        yield session
+_engine_options: dict = {"pool_pre_ping": True}
+if DATABASE_URL.startswith("sqlite"):
+    _engine_options["connect_args"] = {"check_same_thread": False}
+
+eng = create_engine(DATABASE_URL, **_engine_options)
+SessionLocal = sessionmaker(bind=eng, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
+def get_db() -> Generator[Session, None, None]:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
