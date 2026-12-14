@@ -7,7 +7,7 @@
 ```
 .
 ├── API.md                  контракт API (frontend <-> backend)
-├── docker-compose.yml      PostgreSQL (backend и frontend подключаются сюда же)
+├── docker-compose.yml      совместный запуск PostgreSQL, backend и frontend
 ├── .env.example            пример настроек без секретов
 ├── add_content.py          добавление учебных пользователей и ресурсов
 ├── check_db.py             проверка подключения к БД
@@ -34,16 +34,7 @@ docker compose up --build
 
 После запуска: сайт — <http://localhost:8080>, backend — <http://localhost:8000>.
 
-> Сейчас в `docker-compose.yml` описан только PostgreSQL. Сервисы `backend` и `frontend` добавляются при упаковке проекта в Docker. Для frontend нужен такой блок (имя сервиса `backend` и порт `8000` используются в `frontend/nginx.conf`):
->
-> ```yaml
->   frontend:
->     build: ./frontend
->     ports:
->       - "8080:80"
->     depends_on:
->       - backend
-> ```
+Docker Compose запускает три сервиса: `db`, `backend` и `frontend`. Когда PostgreSQL готов принимать подключения, в контейнере `backend` сначала выполняются миграции Alembic, затем запускается FastAPI. Сервер подключается к базе по адресу `db:5432`. PostgreSQL хранит данные в томе `postgres_data`.
 
 ## Frontend
 
@@ -265,6 +256,12 @@ docker compose exec -T db psql -U app -d no_read_up \
 ```bash
 python -m pip install -r backend/requirements-dev.txt
 python -m pytest backend/tests -q
+```
+
+Эта команда запускает все тесты backend. Чтобы проверить только правило мандатного доступа, выполните
+
+```bash
+python -m pytest backend/tests/test_access.py -q
 ```
 
 Тесты `can_read` проверяют все 16 сочетаний уровней и два случая с неизвестным уровнем. Для запуска этих тестов PostgreSQL не требуется.
